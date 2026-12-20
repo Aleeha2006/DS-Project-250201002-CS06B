@@ -1,0 +1,7 @@
+# compiled files
+*.exe
+*.o
+
+# Dev-C++ temporary files
+Makefile.win
+*.layout
