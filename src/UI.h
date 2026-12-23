@@ -1,3 +1,4 @@
+// UI.h - dashboard drawing and keyboard helpers (graphics.h), styled like the LYNK web dashboard
 #pragma once
 #include <graphics.h>
 #include <cstdio>
@@ -6,23 +7,27 @@
 #include <string>
 using namespace std;
 
-const int W = 1100, H = 700;
+const int W = 1100, H = 700; // window size
 
-const int BG = COLOR(10, 14, 26);
-const int BG2 = COLOR(17, 24, 39);
-const int BG3 = COLOR(26, 34, 53);
-const int EDGE = COLOR(40, 48, 66);
-const int ACCENT = COLOR(0, 212, 170);
-const int ACCENT2 = COLOR(0, 136, 255);
-const int WARN = COLOR(255, 107, 53);
+// Colours of the LYNK web dashboard
+const int BG = COLOR(10, 14, 26);       // page background
+const int BG2 = COLOR(17, 24, 39);      // cards and top bar
+const int BG3 = COLOR(26, 34, 53);      // input boxes, inner boxes
+const int EDGE = COLOR(40, 48, 66);     // thin borders
+const int ACCENT = COLOR(0, 212, 170);  // teal  (main colour, hip)
+const int ACCENT2 = COLOR(0, 136, 255); // blue  (knee)
+const int WARN = COLOR(255, 107, 53);   // orange (ankle, warnings)
 const int REDC = COLOR(240, 85, 85);
-const int TEXT1 = COLOR(232, 234, 240);
-const int TEXT2 = COLOR(136, 146, 164);
-const int TEAL_DIM = COLOR(0, 52, 46);
+const int TEXT1 = COLOR(232, 234, 240); // normal text
+const int TEXT2 = COLOR(136, 146, 164); // grey labels
+const int TEAL_DIM = COLOR(0, 52, 46);  // dark fills behind coloured text
 const int BLUE_DIM = COLOR(0, 38, 72);
 const int WARN_DIM = COLOR(70, 32, 18);
 const int RED_DIM = COLOR(70, 20, 24);
 
+// ---------------- mouse: clickable areas ----------------
+// Every button / tab drawn on the screen is remembered as a "hotspot" with the key it stands for.
+// A mouse click inside a hotspot works exactly like pressing that key.
 struct Hotspot {
     int x1, y1, x2, y2, key;
 };
@@ -44,6 +49,7 @@ void addHot(int x1, int y1, int x2, int y2, int key) {
     }
 }
 
+// "[A] Approve" -> 'a',  "[Enter] Login" -> 13,  "[Esc] Logout" -> 27,  "[3] Session" -> '3'
 int keyOf(const string& label) {
     if (label.size() < 3 || label[0] != '[')
         return 0;
@@ -57,6 +63,7 @@ int keyOf(const string& label) {
     return c;
 }
 
+// Waits for a key OR a mouse click on a hotspot. Arrow keys come back as 1000 + code (72 up, 80 down).
 int waitKey() {
     while (true) {
         if (kbhit()) {
@@ -78,6 +85,7 @@ int waitKey() {
     }
 }
 
+// "Press any key or click to continue"
 void waitAny() {
     clearmouseclick(WM_LBUTTONDOWN);
     while (true) {
@@ -126,12 +134,14 @@ void textCenter(int cx, int y, const string& s, int size, int color, int bg) {
     text(cx - textW(s, size) / 2, y, s, size, color, bg);
 }
 
+// A card: dark panel with a thin border and a small uppercase title
 void card(int x1, int y1, int x2, int y2, const string& title) {
     box(x1, y1, x2, y2, BG2, EDGE);
     if (title != "")
         text(x1 + 16, y1 + 12, upper(title), 1, TEXT2, BG2);
 }
 
+// A small coloured label. Returns its width.
 int badge(int x, int y, const string& label, int fg, int bg) {
     int w = textW(label, 1) + 16;
     box(x, y, x + w, y + 20, bg, -1);
@@ -149,9 +159,11 @@ int statusBadge(int x, int y, int status) {
     return badge(x, y, "Cancelled", REDC, RED_DIM);
 }
 
+// primary = teal filled button, otherwise outlined. Returns its width.
+// key = what a click on it means (if left out, it comes from the label, e.g. "[A] ..." -> 'a').
 int button(int x, int y, const string& label, bool primary, int key = -1) {
     int w = textW(label, 1) + 28;
-    addHot(x, y, x + w, y + 30, key >= 0 ? key : keyOf(label));
+    addHot(x, y, x + w, y + 30, key >= 0 ? key : keyOf(label)); // clickable
     if (primary) {
         box(x, y, x + w, y + 30, ACCENT, -1);
         text(x + 14, y + 7, label, 1, BLACK, ACCENT);
@@ -162,6 +174,7 @@ int button(int x, int y, const string& label, bool primary, int key = -1) {
     return w;
 }
 
+// Top bar: LYNK logo on the left, role badge + name + logout on the right
 void topbar(const string& role, const string& name) {
     box(0, 0, W, 56, BG2, -1);
     setcolor(EDGE);
@@ -190,6 +203,7 @@ void topbar(const string& role, const string& name) {
     }
 }
 
+// Navigation tabs under the top bar; the active one is highlighted
 void tabs(const char* names[], int n, int active) {
     box(0, 57, W, 100, BG2, -1);
     setcolor(EDGE);
@@ -209,6 +223,7 @@ void tabs(const char* names[], int n, int active) {
     }
 }
 
+// The whole dashboard frame: background + top bar + tabs
 void page(const string& role, const string& name, const char* tabNames[], int n, int active) {
     clearHot();
     setbkcolor(BG);
@@ -218,56 +233,62 @@ void page(const string& role, const string& name, const char* tabNames[], int n,
 }
 
 void hint(const string& s) {
-    box(0, H - 38, W, H, BG, -1);
+    box(0, H - 38, W, H, BG, -1); // clear the old hint first
     textCenter(W / 2, H - 28, s, 1, TEXT2, BG);
 }
 
+// Cuts a long text so it fits in a panel (adds "...")
 string fit(const string& s, int maxChars) {
     if ((int)s.size() <= maxChars)
         return s;
     return s.substr(0, maxChars - 3) + "...";
 }
 
+// ---------------- keyboard input ----------------
+
+// A labelled input box (like a web form). Type, Backspace to delete, Enter when done.
+// hidden = true shows * (passwords). bg = colour behind the label (the card colour).
 string field(const string& label, int x, int y, int w, bool digitsOnly, int maxLen, bool hidden, int bg) {
     string s;
-    clearmouseclick(WM_LBUTTONDOWN);
+    clearmouseclick(WM_LBUTTONDOWN); // typing now: ignore old clicks
     text(x, y, upper(label), 1, TEXT2, bg);
     while (true) {
-        box(x, y + 20, x + w, y + 54, BG3, ACCENT);
+        box(x, y + 20, x + w, y + 54, BG3, ACCENT); // teal border = typing here
         string shown = hidden ? string(s.size(), '*') : s;
         text(x + 10, y + 26, shown + "_", 2, TEXT1, BG3);
         int c = getch();
-        if (c == 27) {
+        if (c == 27) { // Esc = cancel (returns "")
             s = "";
             break;
         }
         if (c == 13 && s != "")
-            break;
-        if (c == 8) {
+            break;    // Enter
+        if (c == 8) { // Backspace
             if (s != "")
                 s.erase(s.size() - 1);
         } else if (c == 0 || c == 224)
-            getch();
+            getch(); // ignore arrow keys
         else if (c >= 32 && c < 127 && c != '|' && (int)s.size() < maxLen &&
                  (!digitsOnly || (c >= '0' && c <= '9')))
             s += (char)c;
     }
     clearmouseclick(WM_LBUTTONDOWN);
-    box(x, y + 20, x + w, y + 54, BG3, EDGE);
+    box(x, y + 20, x + w, y + 54, BG3, EDGE); // done: normal border
     text(x + 10, y + 26, hidden ? string(s.size(), '*') : s, 2, TEXT1, BG3);
     return s;
 }
 
+// Returns lo - 1 if the user pressed Esc
 int numberField(const string& label, int x, int y, int w, int lo, int hi, int bg) {
     while (true) {
         string typed = field(label, x, y, w, true, 5, false, bg);
         if (typed == "")
             return lo - 1;
         int v = atoi(typed.c_str());
-        int right = x + (w > 260 ? w : 260);
+        int right = x + (w > 260 ? w : 260); // error text area
         if (right > W - 22)
-            right = W - 22;
-        box(x, y + 57, right, y + 74, bg, -1);
+            right = W - 22;                    // stay inside the card
+        box(x, y + 57, right, y + 74, bg, -1); // clear old error
         if (v >= lo && v <= hi)
             return v;
         char err[60];
@@ -312,17 +333,19 @@ int wordCount(const string& s) {
     return n;
 }
 
-int dlgX, dlgY;
+// ---------------- dialogs (a box in the middle of the screen) ----------------
+int dlgX, dlgY; // top-left corner of the open dialog
 
 void dialog(const string& title, int height) {
-    clearHot();
+    clearHot(); // only the dialog's buttons work now
     dlgX = W / 2 - 280;
     dlgY = H / 2 - height / 2;
-    box(dlgX + 6, dlgY + 6, dlgX + 566, dlgY + height + 6, BLACK, -1);
+    box(dlgX + 6, dlgY + 6, dlgX + 566, dlgY + height + 6, BLACK, -1); // shadow
     box(dlgX, dlgY, dlgX + 560, dlgY + height, BG2, ACCENT);
     text(dlgX + 20, dlgY + 16, upper(title), 1, ACCENT, BG2);
 }
 
+// Yes / No question in a dialog
 bool confirm(const string& title, const string& question) {
     dialog(title, 150);
     text(dlgX + 20, dlgY + 50, question, 1, TEXT1, BG2);
@@ -337,6 +360,7 @@ bool confirm(const string& title, const string& question) {
     }
 }
 
+// Asks for text in a dialog. Returns "" if the user pressed Esc.
 string askText(const string& title, const string& label, int minLen, int maxLen) {
     dialog(title, 175);
     text(dlgX + 20, dlgY + 135, "Enter = OK     Esc = cancel", 1, TEXT2, BG2);
@@ -351,6 +375,7 @@ string askText(const string& title, const string& label, int minLen, int maxLen)
     }
 }
 
+// Shows a message in a dialog until a key or click
 void message(const string& title, const string& line1, const string& line2, bool good) {
     dialog(title, 150);
     text(dlgX + 20, dlgY + 50, line1, 2, good ? ACCENT : REDC, BG2);
@@ -359,6 +384,7 @@ void message(const string& title, const string& line1, const string& line2, bool
     waitAny();
 }
 
+// Draws 5 stars; "filled" of them in orange
 void stars(int x, int y, int filled) {
     for (int i = 0; i < 5; i++) {
         int cx = x + i * 22, cy = y + 8;

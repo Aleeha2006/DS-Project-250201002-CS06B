@@ -1,12 +1,17 @@
+// Chart.h - line chart: how the time (or memory) GROWS as N goes 10k -> 25k -> 50k -> 100k
+// One coloured line per structure. A flat line = scales well, a steep line = scales badly.
+// Times use a LOG SCALE (each grid line = 10x bigger), otherwise the AVL line
+// (under 1 ms) would be flat on the floor next to the Linked List (over 1000 ms).
 #pragma once
 #include <cmath>
 #include "UI.h"
 #include "../benchmarks/Benchmark.h"
 
+// v[line][size]: up to 4 lines x 4 sizes.  A value below 0 = not available (line skipped).
 void drawLineChart(int x1, int y1, int x2, int y2, const string& title, const char* unit,
                    double v[4][4], int lines, const char* names[], int colors[], bool logScale) {
     card(x1, y1, x2, y2, title);
-    int lx = x1 + 20;
+    int lx = x1 + 20; // legend
     for (int l = 0; l < lines; l++) {
         box(lx, y1 + 44, lx + 16, y1 + 58, colors[l], -1);
         text(lx + 24, y1 + 42, names[l], 1, TEXT1, BG2);
@@ -15,7 +20,7 @@ void drawLineChart(int x1, int y1, int x2, int y2, const string& title, const ch
     text(x2 - 20 - textW(logScale ? "log scale: each line = 10x" : "linear scale", 1), y1 + 42,
          logScale ? "log scale: each line = 10x" : "linear scale", 1, TEXT2, BG2);
 
-    double lo = 1e18, hi = 0;
+    double lo = 1e18, hi = 0; // value range sets the scale
     for (int l = 0; l < lines; l++)
         for (int k = 0; k < 4; k++)
             if (v[l][k] >= 0) {
@@ -40,7 +45,7 @@ void drawLineChart(int x1, int y1, int x2, int y2, const string& title, const ch
 
     int left = x1 + 90, right = x2 - 60, base = y2 - 60, roof = y1 + 105;
     setcolor(EDGE);
-    if (logScale)
+    if (logScale) // grid lines + labels on the y axis
         for (int p = (int)bottom; p <= (int)top; p++) {
             int y = base - (int)((base - roof) * (p - bottom) / (top - bottom));
             line(left, y, right, y);
@@ -63,13 +68,13 @@ void drawLineChart(int x1, int y1, int x2, int y2, const string& title, const ch
 
     const char* sizeNames[4] = {"10k", "25k", "50k", "100k"};
     int px[4];
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; k < 4; k++) { // x axis: N
         px[k] = left + 40 + (right - left - 80) * k / 3;
         textCenter(px[k], base + 12, "N = " + string(sizeNames[k]), 1, TEXT1, BG2);
     }
 
-    int used[4], usedCount = 0;
-    for (int l = 0; l < lines; l++) {
+    int used[4], usedCount = 0;       // label positions already taken
+    for (int l = 0; l < lines; l++) { // the lines
         int py[4];
         bool ok = true;
         for (int k = 0; k < 4; k++) {
@@ -91,10 +96,10 @@ void drawLineChart(int x1, int y1, int x2, int y2, const string& title, const ch
         setfillstyle(SOLID_FILL, colors[l]);
         for (int k = 0; k < 4; k++)
             fillellipse(px[k], py[k], 5, 5);
-        char label[30];
+        char label[30]; // value at N = 100k
         sprintf(label, v[l][3] < 10 ? "%.2f" : "%.0f", v[l][3]);
         int ly = py[3] - 9;
-        for (int u = 0; u < usedCount; u++)
+        for (int u = 0; u < usedCount; u++) // move down if it would overlap
             if (ly > used[u] - 16 && ly < used[u] + 16) {
                 ly = used[u] + 16;
                 u = -1;
